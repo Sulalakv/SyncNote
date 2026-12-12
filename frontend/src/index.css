@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sn-navy: #203C59;
+    --sn-navy-hover: #182E45;
+    --sn-slate: #52647A;
+    --sn-surface: #F4F6F8;
+    --sn-white: #FFFFFF;
+    --sn-border: #DDE4EB;
+    --sn-success: #16845B;
+    --sn-warning: #B7791F;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: #1A2634;
+    background-color: #F4F6F8;
+  }
+}
+
+/* TipTap / ProseMirror Workspace Styling */
+.syncnote-editor .ProseMirror {
+  outline: none;
+  min-height: 360px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #1E293B;
+}
+
+.syncnote-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #94A3B8;
+  pointer-events: none;
+  height: 0;
+}
+
+.syncnote-editor .ProseMirror h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #102438;
+  margin-top: 1.25rem;
+  margin-bottom: 0.65rem;
+  line-height: 1.25;
+}
+
+.syncnote-editor .ProseMirror h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1B3249;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.35;
+}
+
+.syncnote-editor .ProseMirror p {
+  margin-bottom: 0.65rem;
+}
+
+.syncnote-editor .ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.syncnote-editor .ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.syncnote-editor .ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0.85rem;
+}
+
+.syncnote-editor .ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-bottom: 0.35rem;
+}
+
+.syncnote-editor .ProseMirror ul[data-type="taskList"] li > label {
+  flex: 0 0 auto;
+  margin-top: 0.25rem;
+  user-select: none;
+}
+
+.syncnote-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #203C59;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.syncnote-editor .ProseMirror ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+}
+
+.syncnote-editor .ProseMirror code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.875em;
+  background: #F1F5F9;
+  color: #203C59;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+}
+
+.syncnote-editor .ProseMirror pre {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.84rem;
+  background: #F8FAFC;
+  border: 1px solid #DDE4EB;
+  color: #1E293B;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+}
+
+.syncnote-editor .ProseMirror pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.syncnote-editor .ProseMirror blockquote {
+  border-left: 3px solid #203C59;
+  padding-left: 0.9rem;
+  color: #52647A;
+  margin: 0.75rem 0;
+}
+
+.syncnote-editor .ProseMirror a {
+  color: #203C59;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Yjs Collaboration Cursors */
+.collaboration-cursor__caret {
+  border-left: 2px solid;
+  border-right: 1px solid transparent;
+  margin-left: -1px;
+  margin-right: -1px;
+  pointer-events: none;
+  position: relative;
+  word-break: normal;
+}
+
+.collaboration-cursor__label {
+  border-radius: 4px 4px 4px 0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 6px;
+  position: absolute;
+  top: -1.45em;
+  left: -1px;
+  user-select: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

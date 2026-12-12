@@ -23,11 +23,18 @@ from ...schemas.note import (
     SocketTicketResponse,
     TagsUpdateRequest,
 )
+from ...services.collab_notifier import (
+    notify_generation_invalidated,
+    notify_room_revoke,
+    request_room_checkpoint,
+)
 from ...services.collab_service import (
+    create_manual_checkpoint_from_latest,
     export_note_content,
     list_note_versions,
     restore_note_version,
 )
+from ...services.acl_service import require_note_role
 from ...services.note_service import (
     create_invite,
     delete_note,
@@ -137,14 +144,22 @@ def add_collaborator(
     payload: CollaboratorGrantRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ):
-    return grant_collaborator(
+    collab = grant_collaborator(
         db,
         note_id=note_id,
         owner_id=current_user.id,
         email=payload.email,
         permission=payload.permission,
     )
+    notify_room_revoke(
+        settings,
+        note_id=note_id,
+        user_id=collab.user_id,
+        new_role=payload.permission,
+    )
+    return collab
 
 
 @router.delete(
@@ -156,12 +171,19 @@ def delete_collaborator(
     target_user_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ):
     revoke_collaborator(
         db,
         note_id=note_id,
         owner_id=current_user.id,
         target_user_id=target_user_id,
+    )
+    notify_room_revoke(
+        settings,
+        note_id=note_id,
+        user_id=target_user_id,
+        new_role=None,
     )
 
 
@@ -209,6 +231,34 @@ def get_versions(
 
 
 @router.post(
+    "/notes/{note_id}/versions",
+    response_model=SnapshotVersionOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_version_checkpoint(
+    note_id: uuid.UUID,
+    payload: RestoreVersionRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+):
+    note, _ = require_note_role(db, note_id, current_user.id, {"owner", "editor"})
+    label = payload.label if payload else None
+    live = request_room_checkpoint(
+        settings,
+        note_id=note_id,
+        generation=note.current_generation,
+        label=label,
+        created_by=current_user.id,
+    )
+    if live:
+        return SnapshotVersionOut.model_validate(live)
+    return create_manual_checkpoint_from_latest(
+        db, note_id=note_id, user_id=current_user.id, label=label
+    )
+
+
+@router.post(
     "/notes/{note_id}/versions/{version_id}/restore",
     response_model=RestoreVersionResponse,
 )
@@ -218,14 +268,21 @@ def post_restore_version(
     payload: RestoreVersionRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ):
-    return restore_note_version(
+    res = restore_note_version(
         db,
         note_id=note_id,
         version_id=version_id,
         user_id=current_user.id,
         label=payload.label if payload else None,
     )
+    notify_generation_invalidated(
+        settings,
+        note_id=note_id,
+        new_generation=res.new_generation,
+    )
+    return res
 
 
 @router.get("/notes/{note_id}/export")

@@ -21,6 +21,7 @@ from ..core.security import (
 )
 from ..models.entities import (
     Note,
+    NoteSnapshot,
     NoteTag,
     SessionToken,
     Tag,
@@ -29,6 +30,7 @@ from ..models.entities import (
     WorkspaceMember,
 )
 from ..schemas.auth import AuthResponse, UserOut
+from .demo_seeds import DEMO_SEED_ARCH_BYTES, DEMO_SEED_CHECKLIST_BYTES
 
 logger = get_logger("auth")
 
@@ -230,6 +232,26 @@ def create_guest_demo(
         [
             NoteTag(note_id=note1.id, tag_id=arch_tag.id),
             NoteTag(note_id=note2.id, tag_id=sprint_tag.id),
+            NoteSnapshot(
+                note_id=note1.id,
+                generation=1,
+                covered_sequence=0,
+                state_bytes=DEMO_SEED_ARCH_BYTES,
+                plain_text_preview=note1.plain_text_preview,
+                label="Initial demo seed",
+                is_history_checkpoint=True,
+                created_by=guest.id,
+            ),
+            NoteSnapshot(
+                note_id=note2.id,
+                generation=1,
+                covered_sequence=0,
+                state_bytes=DEMO_SEED_CHECKLIST_BYTES,
+                plain_text_preview=note2.plain_text_preview,
+                label="Initial demo seed",
+                is_history_checkpoint=True,
+                created_by=guest.id,
+            ),
         ]
     )
 
