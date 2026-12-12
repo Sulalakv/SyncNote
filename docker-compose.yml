@@ -1,0 +1,9 @@
+services:
+  collaboration:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - collaboration_data:/app
+volumes:
+  collaboration_data:

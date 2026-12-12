@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>SyncNote | Real-Time Collaboration</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/static/styles.css"
+    >
+
+    <style>
+
+        /* =========================
+           BUTTON FIX
+        ========================= */
+
+        #join {
+            position: relative !important;
+            z-index: 99999 !important;
+            pointer-events: auto !important;
+            cursor: pointer !important;
+            display: block !important;
+            width: 100%;
+            border: none;
+        }
+
+        #join:hover {
+            transform: translateY(-1px);
+            opacity: 0.95;
+        }
+
+        #join:active {
+            transform: translateY(0);
+        }
+
+        /* =========================
+           CONNECTION STATUS
+        ========================= */
+
+        #dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f0a22e;
+            margin-right: 6px;
+        }
+
+        /* =========================
+           USER CHIPS
+        ========================= */
+
+        .user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 10px;
+            margin: 4px 4px 0 0;
+            border: 1px solid #e1e4eb;
+            border-radius: 999px;
+            background: #fafafa;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .user-chip i {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #2dcc7c;
+            display: inline-block;
+        }
+
+        /* =========================
+           TOAST
+        ========================= */
+
+        #toast {
+            position: fixed;
+            right: 25px;
+            bottom: 25px;
+            z-index: 100000;
+            padding: 12px 17px;
+            border-radius: 9px;
+            background: #171a21;
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- ==========================================
+     HEADER
+========================================== -->
+
+<header class="topbar">
+
+    <a
+        class="brand"
+        href="/"
+    >
+        <span>✦</span>
+        SyncNote
+    </a>
+
+
+    <div class="room">
+
+        <small>
+            ROOM
+        </small>
+
+        <b id="room">
+            ----
+        </b>
+
+        <button
+            type="button"
+            id="copy"
+        >
+            Copy link
+        </button>
+
+    </div>
+
+
+    <div class="status">
+
+        <i id="dot"></i>
+
+        <span id="status">
+            Not connected
+        </span>
+
+    </div>
+
+</header>
+
+
+
+<!-- ==========================================
+     MAIN WORKSPACE
+========================================== -->
+
+<main class="workspace">
+
+
+<!-- ==========================================
+     SIDEBAR
+========================================== -->
+
+<aside class="sidebar">
+
+    <div>
+
+        <p class="eyebrow">
+            COLLABORATION
+        </p>
+
+
+        <h1>
+            Work together,
+            <br>
+
+            <em>
+                in real time.
+            </em>
+        </h1>
+
+
+        <p class="intro">
+            Share this room with teammates and
+            edit the same note simultaneously.
+        </p>
+
+    </div>
+
+
+
+    <!-- ======================================
+         PROFILE / JOIN
+    ======================================= -->
+
+    <div class="profile-box profile">
+
+        <label for="name">
+            Your name
+        </label>
+
+
+        <input
+            id="name"
+            type="text"
+            maxlength="40"
+            placeholder="Enter your name"
+            autocomplete="name"
+        >
+
+
+        <button
+            type="button"
+            id="join"
+            
+        >
+            Join room
+        </button>
+
+    </div>
+
+
+
+    <!-- ======================================
+         ONLINE USERS
+    ======================================= -->
+
+    <div class="presence online">
+
+        <div class="presence-head">
+
+            <span>
+                ONLINE
+            </span>
+
+            <b id="count">
+                0
+            </b>
+
+        </div>
+
+
+        <div
+            id="users"
+            class="user-list"
+        >
+        </div>
+
+    </div>
+
+
+
+    <!-- ======================================
+         TIP
+    ======================================= -->
+
+    <div class="tips tip">
+
+        <span>
+            TIP
+        </span>
+
+        <p>
+            Open the same room link in another
+            browser window to test multi-user
+            synchronization.
+        </p>
+
+    </div>
+
+</aside>
+
+
+
+<!-- ==========================================
+     EDITOR
+========================================== -->
+
+<section class="editor-area editor">
+
+
+    <!-- EDITOR HEADER -->
+
+    <div class="editor-head">
+
+        <div>
+
+            <span class="live-badge live">
+                <i></i>
+                LIVE DOCUMENT
+            </span>
+
+
+            <input
+                id="title"
+                class="title-input"
+                type="text"
+                value="Untitled Note"
+                maxlength="200"
+            >
+
+        </div>
+
+
+        <span
+            id="save"
+            class="save-state"
+        >
+            Ready
+        </span>
+
+    </div>
+
+
+
+    <!-- TEXT EDITOR -->
+
+    <textarea
+        id="content"
+        spellcheck="true"
+        placeholder="Start writing..."
+    ></textarea>
+
+
+
+    <!-- EDITOR FOOTER -->
+
+    <footer class="editor-footer">
+
+        <span id="words">
+            0 words
+        </span>
+
+
+        <span>
+            WebSocket sync enabled
+        </span>
+
+    </footer>
+
+</section>
+
+</main>
+
+
+
+<!-- ==========================================
+     TOAST
+========================================== -->
+
+<div id="toast"></div>
+
+
+
+<!-- ==========================================
+     JOIN ROOM SCRIPT
+========================================== -->
+
+
+
+
+<!-- ==========================================
+     EXISTING APP.JS
+========================================== -->
+
+<script src="/static/app.js"></script>
+
+
+</body>
+
+</html>
