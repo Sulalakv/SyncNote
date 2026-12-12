@@ -1,27 +1,27 @@
 # SyncNote 2.0 Architecture
 
-## Current State (Phase 0 Complete — Stabilized Legacy MVP)
-- **Backend**: FastAPI (`app/main.py`) with `create_app()` factory supporting isolated test databases via `app.state.session_factory` and per-app `ConnectionManager`.
-- **Database**: SQLAlchemy 2.0 (`app/database.py`, `app/models.py`) driven by `DATABASE_URL` environment variable (`app/config.py`), timezone-aware UTC timestamps, unique index on `notes.room_id` (`uq_notes_room_id`).
-- **Transport**:
-  - REST (`GET /health`, `GET /api/v1/rooms/{room_id}/note` [read-only], `POST /api/v1/notes` [explicit create], `PUT /api/v1/rooms/{room_id}/note`)
-  - WebSocket (`/ws/{room_id}`): validated `WSEditMessage` JSON payloads with byte limits (`MAX_WS_MESSAGE_BYTES`), non-blocking `anyio.to_thread.run_sync` DB writes, unified `finally` presence cleanup.
-- **Observability**: Structured JSON logs (`app/logging_config.py`) capturing `room_id`, `note_id`, `duration_ms`, and byte/char counts with zero note content or PII.
+## Architecture Overview (Validated in Phase 0 & Phase 1)
+SyncNote 2.0 uses a modular monolith FastAPI backend paired with an official Node.js Yjs CRDT collaboration adapter (`ADR-001`):
 
-## Target SyncNote 2.0 Architecture (Phases 1–7)
 ```
-React + TypeScript + Vite + Tailwind + TipTap + Yjs + y-indexeddb
-   ├── HTTPS REST (/api/v1/...) -> FastAPI Modular Monolith (Auth, ACL, Workspaces, Notes, History, Export)
-   └── WSS (/ws/notes/{id})     -> Validated Yjs CRDT Binary Sync & Awareness Adapter
-                                        │
-                                        ▼
-                               PostgreSQL (UUID PKs, Alembic)
-                               ├── users, workspaces, workspace_members
-                               ├── notes, note_collaborators, note_user_state, tags, note_tags
-                               ├── crdt_updates (note_id, generation, sequence, update_bytes)
-                               ├── note_snapshots (history & recovery snapshots)
-                               └── share_invites, sessions
+React + TypeScript + Vite + Tailwind + TipTap 2.27.3 + Yjs 13.6.24 + y-indexeddb
+   │
+   ├── HTTPS REST (/api/v1/...)
+   │     └── FastAPI Modular Monolith (backend/app)
+   │           ├── Auth (Argon2id + JWT + isolated expiring Guest Demo)
+   │           ├── Scoped ACL (Owner / Editor / Viewer + Invites + Socket Tickets)
+   │           ├── Notes, Search, Tags, Pins, Archive, Export
+   │           ├── Internal Collab Persistence & Revocation API (/internal/collab/...)
+   │           └── PostgreSQL (pg8000) / Isolated SQLite (tests) + Alembic
+   │
+   └── WSS (/ws/notes/{id}?ticket=...)
+         └── Yjs Collaboration Server (collab-server: yjs + y-protocols + ws)
+               ├── Validates HS256 socket-ticket (note_id, generation, role, exp)
+               ├── Hydrates Y.Doc from FastAPI snapshot + crdt_updates
+               ├── Enforces read-only gate (rejects viewer SyncStep2/Update mutations)
+               ├── Broadcasts Yjs sync & awareness binary frames
+               └── Appends crdt_updates & periodic recovery snapshots to FastAPI
 ```
 
 ## Architecture Decision Records
-- ADR-001 (CRDT Library & Wire Protocol): Pending Phase 1 POC in `docs/adr/ADR-001-crdt-protocol.md`.
+- [ADR-001: CRDT Collaboration Engine & Wire Protocol](adr/ADR-001-crdt-protocol.md) — Accepted (`2026-12-12`).
