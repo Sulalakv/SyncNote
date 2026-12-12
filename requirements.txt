@@ -2,5 +2,11 @@ fastapi==0.116.1
 uvicorn[standard]==0.35.0
 sqlalchemy==2.0.43
 pydantic==2.11.7
+alembic==1.20.1
+argon2-cffi==25.1.0
+pg8000==1.31.5
+PyJWT==2.15.1
+python-multipart==0.0.32
+websockets==16.1.1
 pytest==8.4.1
 httpx==0.28.1
