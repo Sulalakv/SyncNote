@@ -1,14 +1,11 @@
 # Current Task
 
-- **Active Phase**: Transitioning from Phase 0 (Completed) → **Phase 1: Collaboration Feasibility (CRDT POC)**
-- **Current Branch**: `feat/stabilize` (merging to `main`, then creating `spike/crdt`)
-- **Changed Files (Phase 0)**:
-  - `.gitignore`, `.env.example`, `.github/workflows/ci.yml`
-  - `Dockerfile`, `docker-compose.yml`
-  - `app/config.py`, `app/logging_config.py`, `app/database.py`, `app/models.py`, `app/schemas.py`, `app/connection_manager.py`, `app/main.py`
-  - `static/app.js`
-  - `tests/conftest.py`, `tests/test_api.py`, `tests/test_ws.py`
-  - `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PROGRESS.md`, `docs/CURRENT_TASK.md`, `docs/TEST_RESULTS.md`, `docs/KNOWN_ISSUES.md`
+- **Active Phase**: Transitioning from Phase 1 (Completed) → **Phase 2: Production Foundations**
+- **Current Branch**: `spike/crdt` (merging to `main`, then creating `feat/auth-notes`)
+- **Changed Files (Phase 1)**:
+  - `poc/crdt/package.json`, `poc/crdt/package-lock.json`, `poc/crdt/server.mjs`, `poc/crdt/poc.test.mjs`
+  - `docs/adr/ADR-001-crdt-protocol.md`
+  - `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_PROGRESS.md`, `docs/CURRENT_TASK.md`, `docs/TEST_RESULTS.md`, `docs/KNOWN_ISSUES.md`
 - **Exact Next Development Step**:
-  1. Commit Phase 0 changes on `feat/stabilize`, merge into `main`, and branch `spike/crdt`.
-  2. Install and test `pycrdt` / `pycrdt-websocket` (Python) and `yjs` + `@tiptap/core` + `@tiptap/extension-collaboration` (Node/Vite) in an isolated POC to verify binary wire-protocol interoperability, awareness, persistence, and viewer write rejection.
+  1. Commit Phase 1 POC + ADR-001, merge `spike/crdt` into `main`, and branch `feat/auth-notes`.
+  2. Build modular `backend/` architecture (`backend/app/...`), Alembic migrations, PostgreSQL (`pg8000`) & SQLite compatibility, auth (`register`, `login`, `demo`, `refresh`, `logout`, `me`), workspace/note CRUD with optimistic `metadata_version`, ACL (`owner`/`editor`/`viewer`), invites, and `socket-ticket` endpoints + comprehensive pytest tests.
