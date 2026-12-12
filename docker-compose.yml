@@ -3,7 +3,10 @@ services:
     build: .
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////app/data/collaboration.db
+      LOG_LEVEL: INFO
     volumes:
-      - collaboration_data:/app
+      - collaboration_data:/app/data
 volumes:
   collaboration_data:

@@ -342,11 +342,6 @@ document.addEventListener("DOMContentLoaded", function () {
         socket.onmessage =
             function (event) {
 
-                console.log(
-                    "SERVER MESSAGE:",
-                    event.data
-                );
-
 
                 let message;
 
@@ -627,12 +622,6 @@ document.addEventListener("DOMContentLoaded", function () {
                             contentInput.value
 
                     };
-
-
-                    console.log(
-                        "SENDING EDIT:",
-                        message
-                    );
 
 
                     socket.send(

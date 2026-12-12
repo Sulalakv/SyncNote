@@ -1,124 +1,101 @@
+"""Room-isolated WebSocket connection manager with structured logging."""
+
 from collections import defaultdict
 
 from fastapi import WebSocket
 
+from .logging_config import get_logger
+
+logger = get_logger("ws.manager")
+
 
 class ConnectionManager:
+    """Manage room-scoped WebSocket connections and presence."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.rooms: dict[str, list[tuple[WebSocket, str]]] = defaultdict(list)
 
     async def connect(
         self,
         websocket: WebSocket,
         room_id: str,
-        username: str
-    ):
+        username: str,
+    ) -> None:
+        """Accept a WebSocket connection and register it in the room."""
         await websocket.accept()
-
-        self.rooms[room_id].append(
-            (websocket, username)
+        self.rooms[room_id].append((websocket, username))
+        logger.info(
+            "ws_connected",
+            extra={
+                "structured": {
+                    "room_id": room_id,
+                    "participant_count": len(self.rooms[room_id]),
+                }
+            },
         )
 
-        print(
-            f"[CONNECTED] {username} joined room {room_id}"
-        )
-
-        print(
-            f"[USERS] {self.users(room_id)}"
-        )
-
-    def disconnect(
-        self,
-        websocket: WebSocket,
-        room_id: str
-    ):
-
-        connections = self.rooms.get(
-            room_id,
-            []
-        )
-
-        self.rooms[room_id] = [
-            (ws, user)
-            for ws, user in connections
-            if ws is not websocket
+    def disconnect(self, websocket: WebSocket, room_id: str) -> bool:
+        """Remove a WebSocket from a room. Return True if it was present."""
+        connections = self.rooms.get(room_id, [])
+        remaining = [
+            (ws, user) for ws, user in connections if ws is not websocket
         ]
-
-        if not self.rooms[room_id]:
+        removed = len(remaining) != len(connections)
+        if remaining:
+            self.rooms[room_id] = remaining
+        else:
             self.rooms.pop(room_id, None)
 
-        print(
-            f"[DISCONNECTED] room={room_id}"
-        )
+        if removed:
+            logger.info(
+                "ws_disconnected",
+                extra={
+                    "structured": {
+                        "room_id": room_id,
+                        "participant_count": len(remaining),
+                    }
+                },
+            )
+        return removed
 
-    def users(
-        self,
-        room_id: str
-    ) -> list[str]:
-
-        return [
-            username
-            for _, username
-            in self.rooms.get(room_id, [])
-        ]
+    def users(self, room_id: str) -> list[str]:
+        """Return display names currently connected in the room."""
+        return [username for _, username in self.rooms.get(room_id, [])]
 
     async def broadcast(
         self,
         room_id: str,
         message: dict,
-        exclude: WebSocket | None = None
-    ):
+        exclude: WebSocket | None = None,
+    ) -> None:
+        """Broadcast a JSON payload to room participants and prune stale sockets."""
+        connections = list(self.rooms.get(room_id, []))
+        stale_connections: list[WebSocket] = []
+        sent_count = 0
 
-        connections = list(
-            self.rooms.get(room_id, [])
-        )
-
-        print(
-            f"[BROADCAST] room={room_id}"
-        )
-
-        print(
-            f"[MESSAGE] {message}"
-        )
-
-        print(
-            f"[RECIPIENTS] {len(connections)}"
-        )
-
-        stale_connections = []
-
-        for websocket, username in connections:
-
+        for websocket, _username in connections:
             if websocket is exclude:
                 continue
-
             try:
+                await websocket.send_json(message)
+                sent_count += 1
+            except Exception:
+                stale_connections.append(websocket)
 
-                await websocket.send_json(
-                    message
-                )
+        for stale in stale_connections:
+            self.disconnect(stale, room_id)
 
-                print(
-                    f"[SENT] -> {username}"
-                )
-
-            except Exception as error:
-
-                print(
-                    f"[SEND ERROR] {username}: {error}"
-                )
-
-                stale_connections.append(
-                    websocket
-                )
-
-        for websocket in stale_connections:
-
-            self.disconnect(
-                websocket,
-                room_id
-            )
+        logger.debug(
+            "ws_broadcast",
+            extra={
+                "structured": {
+                    "room_id": room_id,
+                    "message_type": message.get("type"),
+                    "sent_count": sent_count,
+                    "pruned_count": len(stale_connections),
+                }
+            },
+        )
 
 
 manager = ConnectionManager()
