@@ -1,4 +1,4 @@
-# CODTECH Task 3 — SyncNote Real-Time Collaborative Notes Platform
+# — SyncNote Real-Time Collaborative Notes Platform
 
 A multi-user note-taking platform built for CODTECH Software Development Internship Task 3. It uses FastAPI REST endpoints for persistence and WebSocket rooms for real-time updates.
 
